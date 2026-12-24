@@ -1,0 +1,325 @@
+{
+  "name": "Telegram AI Designer Agent",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": null,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "filter": {
+        "name": "Text messages only",
+        "conditions": [
+          [
+            {
+              "a": "{{1.message.text}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      },
+      "mapper": {
+        "variables": [
+          {
+            "name": "telegram_bot_token",
+            "value": "PASTE_YOUR_TELEGRAM_BOT_TOKEN"
+          },
+          {
+            "name": "openai_api_key",
+            "value": "PASTE_YOUR_OPENAI_API_KEY"
+          },
+          {
+            "name": "image_model",
+            "value": "gpt-image-1.5"
+          },
+          {
+            "name": "image_size",
+            "value": "1024x1024"
+          },
+          {
+            "name": "chat_id",
+            "value": "{{1.message.chat.id}}"
+          },
+          {
+            "name": "user_message",
+            "value": "{{1.message.text}}"
+          }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "reply",
+            "value": "Agent not connected yet. You said: {{2.user_message}}"
+          },
+          {
+            "name": "image_prompt",
+            "value": ""
+          },
+          {
+            "name": "caption",
+            "value": ""
+          }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "json:TransformToJSON",
+              "version": 1,
+              "parameters": {
+                "space": ""
+              },
+              "filter": {
+                "name": "Agent wants an image",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.image_prompt}}",
+                      "o": "exist"
+                    }
+                  ]
+                ]
+              },
+              "mapper": {
+                "object": "{{3.image_prompt}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 6,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "serializeUrl": false,
+                "qs": [],
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "300",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "followAllRedirects": false,
+                "headers": [
+                  {
+                    "name": "Authorization",
+                    "value": "Bearer {{2.openai_api_key}}"
+                  }
+                ],
+                "url": "https://api.openai.com/v1/images/generations",
+                "method": "post",
+                "bodyType": "raw",
+                "contentType": "application/json",
+                "data": "{\"model\": \"{{2.image_model}}\", \"prompt\": {{5.json}}, \"size\": \"{{2.image_size}}\", \"quality\": \"high\", \"n\": 1}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 7,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "serializeUrl": false,
+                "qs": [],
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "300",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "followAllRedirects": false,
+                "headers": [],
+                "url": "https://api.telegram.org/bot{{2.telegram_bot_token}}/sendPhoto",
+                "method": "post",
+                "bodyType": "multipart_form_data",
+                "formFields": [
+                  {
+                    "key": "chat_id",
+                    "value": "{{2.chat_id}}",
+                    "fieldType": "text"
+                  },
+                  {
+                    "key": "caption",
+                    "value": "{{substring(ifempty(3.caption; 3.reply); 0; 1000)}}",
+                    "fieldType": "text"
+                  },
+                  {
+                    "key": "photo",
+                    "data": "{{toBinary(6.data.data[1].b64_json; \"base64\")}}",
+                    "fileName": "design.png",
+                    "fieldType": "file"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": -150
+                }
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "http:ActionSendData",
+              "version": 3,
+              "parameters": {
+                "handleErrors": false,
+                "useNewZLibDeCompress": true
+              },
+              "mapper": {
+                "serializeUrl": false,
+                "qs": [],
+                "parseResponse": true,
+                "authUser": "",
+                "authPass": "",
+                "timeout": "300",
+                "shareCookies": false,
+                "ca": "",
+                "rejectUnauthorized": true,
+                "followRedirect": true,
+                "useQuerystring": false,
+                "gzip": true,
+                "useMtls": false,
+                "followAllRedirects": false,
+                "headers": [],
+                "url": "https://api.telegram.org/bot{{2.telegram_bot_token}}/sendMessage",
+                "method": "post",
+                "bodyType": "multipart_form_data",
+                "formFields": [
+                  {
+                    "key": "chat_id",
+                    "value": "{{2.chat_id}}",
+                    "fieldType": "text"
+                  },
+                  {
+                    "key": "text",
+                    "value": "{{substring(3.reply; 0; 4000)}}",
+                    "fieldType": "text"
+                  }
+                ]
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 150
+                }
+              },
+              "filter": {
+                "name": "Text answer",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.image_prompt}}",
+                      "o": "notexist"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": true,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com"
+  }
+}

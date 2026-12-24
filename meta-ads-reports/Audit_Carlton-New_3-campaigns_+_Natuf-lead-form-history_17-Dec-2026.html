@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit: Carlton (New) campaigns + Natuf lead form history — 17 Dec 2026</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:1150px;margin:24px auto;color:#1d2939;padding:0 16px;line-height:1.5}
+h1{font-size:26px;margin-bottom:4px} h2{margin-top:36px;border-bottom:2px solid #eaecf0;padding-bottom:6px} h3{margin-top:24px}
+.sub{color:#667085;margin-top:0}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:10px 0 20px;font-size:14px}
+th,td{border:1px solid #d0d5dd;padding:8px;text-align:left;vertical-align:top} th{background:#f2f4f7}
+.crit{color:#b42318;font-weight:700}.high{color:#c4320a;font-weight:700}.med{color:#b54708;font-weight:700}.low{color:#475467;font-weight:700}.ok{color:#067647;font-weight:700}
+.box{border:1px solid #d0d5dd;border-radius:10px;padding:14px 18px;margin:14px 0;background:#fcfcfd}
+.key{background:#fef3f2;border-color:#fecdca}.good{background:#f6fef9;border-color:#abefc6}
+del{color:#b42318} ins{color:#067647;text-decoration:none;font-weight:600}
+code{background:#f2f4f7;padding:1px 5px;border-radius:4px;font-size:13px}
+small{color:#667085} ul{margin-top:4px}
+</style></head><body>
+
+<h1>Audit report: Carlton (New) campaigns + Natuf lead form history</h1>
+<p class="sub">Prepared 17 Dec 2026 · Source: live Meta Ads data (read-only) · Ad account <b>Kustard &lt;&gt; Carlton (New)</b> and <b>Natuf x Gen Y (Current Kustard)</b></p>
+
+<div class="box key">
+<b>Key findings</b>
+<ol>
+<li><b>Natuf lead form:</b> changed <b>58 times</b> in the last 2 months by <b>Akhilesh Velnex (54)</b> and <b>Harikrishna Shetty (4)</b>. Lead cost roughly <b>tripled (₹299 → ₹859)</b> while ads were on form …5525. <b>1 live ad is still on that form</b>.</li>
+<li><b>Legal terminology:</b> none of the 6 banned words appear in any ad, but <b>none of the ads use the approved terms either</b>. They say “projected monthly payouts”, “Monthly Payout Protection” (missing “Minimum”), “capital starting from” and “Limited Partner”.</li>
+<li><b>Conflicting payout figures</b> in the same campaign (Carlton_Salon_27082026_V1): one ad says <b>“up to ₹2 Lakhs”</b>, another says <b>“₹2L – ₹4L*”</b>. The <b>* has no footnote/disclaimer</b> anywhere in the ad.</li>
+<li><b>Meta policy risk:</b> 3 ads already disapproved (one for “Spam”) and 4 more “with issues”. The payout claims are the most likely trigger.</li>
+<li><b>Performance:</b> E_Carlton_WC cost per lead up <b>23% week-on-week</b> (₹885 → ₹1,087), and its two best ads (CPL ₹564 and ₹667) are paused.</li>
+</ol>
+</div>
+
+<!-- ============================================================ -->
+<h2>Part 1 — Who changed the lead form: ABO | Natuf | Leads | Master Franchise | India | Oct26 | V1</h2>
+<p>Account: <b>Natuf x Gen Y (Current Kustard)</b> (act_1249492986567647) · Campaign created 19 Oct 2026 by Harikrishna Shetty · 4 ad sets, 40 ads.<br>
+<small>Method: Meta's account activity log for the last 62 days, which covers the whole life of the campaign. For each of the 65 “ad creative updated” events, I compared the lead form ID on the creative before and after the change.</small></p>
+
+<h3>Summary of lead form changes (58 of 65 creative edits changed the form)</h3>
+<div class="wrap"><table>
+<tr><th>Date &amp; time (IST)</th><th>Changed by</th><th>Tool</th><th>Ads changed</th><th>Lead form change</th></tr>
+<tr><td>20 Nov 2026, 14:58</td><td><b>Harikrishna Shetty</b></td><td>Ads Manager</td><td>4 ads — “Reel | Brand Ambassador | Heard Of Owning A Cafe”</td><td><code>1666837501772553</code> → <code>1095540456592676</code></td></tr>
+<tr><td>27 Nov 2026, 12:30–12:34 + 28 Nov 10:27</td><td><b>Akhilesh Velnex</b></td><td>Ads Manager</td><td><b>40 ads</b> — every ad in the campaign</td><td><code>1095540456592676</code> → <code>1486088973695525</code></td></tr>
+<tr><td>15 Dec 2026, 18:08–19:10</td><td><b>Akhilesh Velnex</b></td><td>Ads Manager</td><td>14 ads (statics + 2 reels)</td><td><code>1486088973695525</code> → back to <code>1095540456592676</code></td></tr>
+</table></div>
+<p><small>Other people who edited this campaign (not lead forms): <b>Navathkumar Yalamarthi</b> changed ad-level targeting on 27 Oct (age 30–60 / LAL audience on “Become A Levantine Food” ads).</small></p>
+
+<h3>Effect on cost per lead</h3>
+<div class="wrap"><table>
+<tr><th>Period</th><th>Main lead form</th><th>Spend</th><th>Leads</th><th>Cost per lead</th><th>CPM</th></tr>
+<tr><td>19 Oct – 19 Nov</td><td>…6676 (+ …2553 on Brand Ambassador reels)</td><td>₹1,54,754</td><td>518</td><td class="ok">₹299</td><td>₹493</td></tr>
+<tr><td>20 – 26 Nov</td><td>…6676</td><td>₹33,968</td><td>119</td><td class="ok">₹285</td><td>₹204</td></tr>
+<tr><td>27 Nov – 14 Dec</td><td><b>…5525</b></td><td>₹1,95,866</td><td>228</td><td class="crit">₹859</td><td>₹895</td></tr>
+<tr><td>15 – 16 Dec</td><td>mostly back to …6676</td><td>₹38,182</td><td>60</td><td class="med">₹636</td><td>₹412</td></tr>
+</table></div>
+<p>Cost per lead roughly <b>tripled</b> during the …5525 period. CPM also rose, so the form is not the only factor, but the timing matches the switch exactly. If …5525 is a “higher intent” form (more questions), lead <i>quality</i> may have improved. Check this against the CRM before deciding which form to keep.</p>
+
+<div class="box key"><b>Current mismatch:</b> 6 live ads use form <code>…6676</code>, but <b>1 live ad still uses <code>…5525</code></b>: “Natuf | Static | Become A Levantine Food | V1” (creative 1136476535907044). 25 paused ads also still point to …5525 (8 paused ads are on …6676). If the intent on 15 Dec was to move everything back, this ad was missed.</div>
+<p><small>Lead form names, questions and privacy policy could not be read: the Meta token has no Page access (see “Not checked” at the end).</small></p>
+
+<!-- ============================================================ -->
+<h2>Part 2 — Audit of 3 campaigns in Kustard &lt;&gt; Carlton (New)</h2>
+
+<h3>Overview</h3>
+<div class="wrap"><table>
+<tr><th>Campaign</th><th>Status</th><th>Live ad sets / ads</th><th>Last 30 days</th><th>Last 7 days vs previous 7</th><th>Lead form</th></tr>
+<tr><td><b>Carlton_Salon_27082026_V1</b></td><td>Active</td><td>2 of 6 / 3 of 45</td><td>₹5,97,716 · 788 leads · CPL ₹759</td><td>CPL ₹742 vs ₹735 <span class="low">(flat)</span></td><td><code>28557435707186395</code></td></tr>
+<tr><td><b>E_Carlton_Salon_10092026_V2</b></td><td>Active</td><td>2 of 5 / 5 of 50</td><td>₹4,81,466 · 735 leads · CPL ₹655</td><td>CPL ₹590 vs ₹665 <span class="ok">▼ 11% better</span></td><td><code>28557435707186395</code> (same as V1)</td></tr>
+<tr><td><b>E_Carlton_WC_13092026_INT</b></td><td>Active</td><td>2 of 5 / 6 of 46</td><td>₹4,22,064 · 480 leads · CPL ₹879</td><td>CPL ₹1,087 vs ₹885 <span class="crit">▲ 23% worse</span></td><td><code>1410229607105214</code></td></tr>
+</table></div>
+<p><small>All 3: objective Leads, optimisation Lead generation (instant form), lowest-cost bidding, Advantage+ audience on, age 25–65, all genders, ~100 Indian cities at 20/40 km radius, form submitters excluded. No special ad category set.</small></p>
+
+<h3>2.1 Legal compliance — terminology (Legal Team directive)</h3>
+<p>All ad text, headlines, descriptions and campaign/ad set/ad names were scanned for the banned terms
+<b>Return, Minimum Guarantee, Investment, Interest, Investor, Equivalent</b> (plus “guarantee”, “assured”, “ROI”, “profit”).
+<span class="ok">Result: 0 occurrences in all 3 campaigns.</span><br>
+However, the ads <b>do not use the approved terms</b> (Monthly Minimum Payout Protection, Capital Commitment, Capital Contribution, Business Partner). They use other wording that is not on the approved list. Some of it implies returns, which the directive is meant to avoid.</p>
+
+<div class="wrap"><table>
+<tr><th>#</th><th>Current wording</th><th>Where (live ads)</th><th>Issue</th><th>Suggested wording</th></tr>
+<tr><td>1</td><td>“and <del>projected monthly payouts of up to ₹2 Lakhs</del>”</td><td>All 3 campaigns · 95+67+46 ads (≈20 live)</td><td class="high">High — implies a projected return. Not an approved term.</td><td>“with <ins>Monthly Minimum Payout Protection</ins> of up to ₹2 Lakhs*” + footnote</td></tr>
+<tr><td>2</td><td>“✔ <del>Monthly Payout Protection</del>: ₹2L – ₹4L*”</td><td>Carlton_Salon_27082026_V1 · 47 ads (2 live)</td><td class="high">High — approved term is <b>Monthly <u>Minimum</u> Payout Protection</b>. The “*” has <b>no footnote</b> in the ad.</td><td>“✔ <ins>Monthly Minimum Payout Protection</ins>: ₹2L – ₹4L*” and add “*As per the terms of the Business Partner agreement.”</td></tr>
+<tr><td>3</td><td>“With <del>capital starting from</del> ₹1 Cr”, “<del>Capital Starts from</del> : ₹1 Cr – ₹2 Cr”, “Starting at ₹1 Cr <del>capital</del>”, “₹1 Cr+ <del>Capital</del>”</td><td>All 3 campaigns</td><td class="med">Medium — use the approved term</td><td>“<ins>Capital Contribution</ins> starting from ₹1 Cr” / “₹1 Cr+ <ins>Capital Contribution</ins>”</td></tr>
+<tr><td>4</td><td>“| <del>Limited Partner</del> Opportunities” (description)</td><td>Both Salon campaigns · 95 ads (8 live)</td><td class="high">High — “Limited Partner” is a legal/investment-fund term (LP), not approved</td><td>“Limited <ins>Business Partner</ins> Opportunities”</td></tr>
+<tr><td>5</td><td>“…inviting entrepreneurs and business owners to <del>partner with</del> one of India's premium salon brands”, headline “<del>Partner with</del> Carlton Wellness Salon”</td><td>Salon V1 / V2</td><td class="low">Low — align to approved term</td><td>“…to <ins>become a Business Partner</ins> with…” / “Become a Carlton Wellness Salon <ins>Business Partner</ins>”</td></tr>
+<tr><td>6</td><td>“build an <del>additional income stream</del>”</td><td>E_Carlton_WC · 67 ads (9 live)</td><td class="med">Medium — income-claim language (Meta policy + legal)</td><td>“build a premium wellness business”</td></tr>
+</table></div>
+
+<div class="box key"><b>Conflicting payout figures (fix first):</b> in <b>Carlton_Salon_27082026_V1</b>, live ads show <b>“up to ₹2 Lakhs”</b> (text used in 28 ads) <i>and</i> <b>“₹2L – ₹4L*”</b> (47 ads). A prospect can see both. Confirm the correct figure with Legal and use one everywhere.</div>
+
+<h3>2.2 Spelling, grammar &amp; consistency</h3>
+<div class="wrap"><table>
+<tr><th>Where</th><th>Found</th><th>Fix</th></tr>
+<tr><td>Salon V1 primary text</td><td>“Capital Starts from <b>:</b> ₹1 Cr – ₹2 Cr” — space before the colon, random Title Case</td><td>“Capital Contribution starts from ₹1 Cr – ₹2 Cr”</td></tr>
+<tr><td>Salon V1/V2 description vs text</td><td>Same range written two ways: “₹1–2 Cr” and “₹1 Cr – ₹2 Cr”</td><td>Use one format (e.g. “₹1 Cr – ₹2 Cr”)</td></tr>
+<tr><td>Salon headline</td><td>“Partner with Carlton Wellness Salon Franchise Business” — reads awkwardly (missing “a”, “Franchise Business” is redundant)</td><td>“Become a Carlton Wellness Salon Business Partner”</td></tr>
+<tr><td>WC primary text 1</td><td>“explore” used 4 times (“Explore… exploring… explore the model… understand the opportunity”)</td><td>“…If you're looking for a serious wellness business, see how the model works.”</td></tr>
+<tr><td>Salon V2 primary text</td><td>Starts mid-sentence: “With capital starting from ₹1 Cr, …” — no brand name or hook in the first line, and the whole text is one sentence</td><td>Open with the brand + offer, e.g. “Own a premium Carlton Wellness Salon. Capital Contribution from ₹1 Cr…”</td></tr>
+<tr><td>Brand name</td><td>“Carlton Wellness <b>Group</b>” (WC) vs “Carlton Wellness <b>Salon</b>” (Salon) — fine if intentional</td><td>Confirm with brand team</td></tr>
+<tr><td>Ad / ad set names (internal)</td><td>“ad – <b>– </b>Copy” (double dash), “|Adset |ad –6” (spacing), “ad –4” (no space), “Adset” vs “ad set”, leftover “– Copy 2/3/4”; <b>two ad sets with the same name</b> “Carlton_Salon_13102026_V1_ad set1” in Salon V1; ads named “E_Carlton_Salon_19112026…” inside the 27082026 campaign; dates in names don't match the campaign (WC 13092026 has ads named 10092026 / 20112026)</td><td>Rename using one pattern: <code>Brand_Product_Audience_Format_Date_V#</code></td></tr>
+</table></div>
+
+<h3>2.3 Meta policy &amp; delivery risks</h3>
+<div class="wrap"><table>
+<tr><th>Severity</th><th>Campaign</th><th>Issue</th><th>Recommendation</th></tr>
+<tr><td class="high">High</td><td>Salon V1</td><td>“Carlton_Salon_27082026_V1_ad set1_ad – Copy 4” <b>disapproved for “Spam”</b>, and its post was removed from public view. “– Copy 2” disapproved. Both are “with issues”: Meta says they can't be re-enabled and need new ads.</td><td>Delete/archive them. Rebuild with the compliant copy above. Repeated disapprovals hurt account quality.</td></tr>
+<tr><td class="high">High</td><td>Salon V2</td><td>“E_Carlton_Salon_19112026 Adset ad –9” <b>disapproved</b> (spent ₹6,832 in 30 days); “ad – Copy 2” post removed from public view; “E_Carlton_Salon_10092026 ad” review rejected</td><td>Same as above. Request a review only after the copy is fixed.</td></tr>
+<tr><td class="high">High</td><td>All 3</td><td>Income/payout claims (“projected monthly payouts”, “₹2L – ₹4L*”) are a common reason Meta rejects ads under its “unrealistic outcomes / deceptive financial claims” rules. Meta has already flagged ad sets in your <b>Kustard &lt;&gt; Nonstop (Physio)</b> account (ad set “E_Nonstop_Physio_Investment”) for <b>“Finserv regulation ads without verified identities”</b>.</td><td>Use the approved, qualified wording with a disclaimer. Complete Meta advertiser verification for financial-services ads on the Page/Business so these campaigns don't get blocked the same way.</td></tr>
+<tr><td class="med">Medium</td><td>Salon V1, WC</td><td><b>Audience Network</b> placement is on (not in Salon V2). For a ₹1 Cr+ offer it usually brings low-quality instant-form leads.</td><td>Remove Audience Network, or compare lead quality by placement in the CRM first.</td></tr>
+<tr><td class="med">Medium</td><td>WC</td><td>Cost per lead ▲ 23% week-on-week (₹885 → ₹1,087), CPM ▲ 25%. The live ad “E_Carlton_WC_10092026 ad – 3 – Copy” has CPL <b>₹1,478</b>. The best ads are paused: “ad – 5 – Copy” (CPL ₹564) and “ad – 5 – Copy 3” (CPL ₹667).</td><td>Pause “– 3 – Copy”. Re-enable the two best ads after updating their copy.</td></tr>
+<tr><td class="low">Low</td><td>Salon V2</td><td>One ad (“E_Carlton_Salon_10092026 ad – Copy 2”) took <b>74% of spend</b> (₹3.56L of ₹4.81L, 30 days). Good CPL (₹642), but a fatigue risk.</td><td>Add 2–3 fresh creatives to the same ad set.</td></tr>
+<tr><td class="low">Low</td><td>Salon V1</td><td>The live “Adset1 ad –7” has CPL ₹501, but “Adset2 ad –8” takes most of the spend at CPL ₹785.</td><td>Shift budget towards Adset1 / ad –7.</td></tr>
+<tr><td class="low">Low</td><td>All 3</td><td>Many paused/“Copy” ads clutter the campaigns: 45–50 ads per campaign, only 3–6 live.</td><td>Archive dead ads.</td></tr>
+<tr><td class="low">Info</td><td>All 3 (paused ad sets)</td><td>Interest targeting includes “Investment”, “Investor”, “Wealth management”. That's targeting, not customer-facing text, so it is OK, but don't reuse these words in ad set names or copy.</td><td>—</td></tr>
+</table></div>
+
+<h3>2.4 What's working</h3>
+<div class="box good"><ul>
+<li>All live ad sets have finished Meta's learning phase (“Learning: Success”).</li>
+<li>Form submitters (“Submitted_form”) are excluded everywhere, so you're not paying to re-reach existing leads.</li>
+<li>Salon V2 is improving: CPL ₹665 → ₹590 week-on-week.</li>
+<li>No banned legal terms anywhere in text, headlines or names.</li>
+</ul></div>
+
+<!-- ============================================================ -->
+<h2>Action list</h2>
+<div class="wrap"><table>
+<tr><th>#</th><th>Action</th><th>Owner</th><th>Priority</th></tr>
+<tr><td>1</td><td>Agree one payout figure + footnote text with Legal; replace “projected monthly payouts” / “Monthly Payout Protection” with <b>Monthly Minimum Payout Protection</b> and add the disclaimer for “*”</td><td>Legal + Ads team</td><td class="crit">Today</td></tr>
+<tr><td>2</td><td>Replace “Limited Partner” → “Business Partner”, and “capital” → “Capital Contribution”, in all Salon/WC copy</td><td>Ads team</td><td class="crit">Today</td></tr>
+<tr><td>3</td><td>Natuf: confirm which lead form is correct, then move “Natuf | Static | Become A Levantine Food | V1” (still on …5525) to it. Compare lead quality from …5525 vs …6676 in the CRM.</td><td>Akhilesh Velnex / Harikrishna Shetty</td><td class="high">This week</td></tr>
+<tr><td>4</td><td>Archive the disapproved / “with issues” ads (7) and rebuild with compliant copy</td><td>Ads team</td><td class="high">This week</td></tr>
+<tr><td>5</td><td>Complete Meta advertiser verification for financial-services ads</td><td>Business admin</td><td class="high">This week</td></tr>
+<tr><td>6</td><td>WC: pause “ad – 3 – Copy” (CPL ₹1,478), re-enable “ad – 5 – Copy” / “– 5 – Copy 3” with fixed copy</td><td>Ads team</td><td class="med">This week</td></tr>
+<tr><td>7</td><td>Remove Audience Network from Salon V1 and WC (or test against lead quality)</td><td>Ads team</td><td class="med">This week</td></tr>
+<tr><td>8</td><td>Fix spelling/format items in 2.2; clean up naming and duplicate ad set names</td><td>Ads team</td><td class="low">Next week</td></tr>
+</table></div>
+
+<h2>Not checked (and why)</h2>
+<ul>
+<li><b>Text inside images and videos</b> (overlays, captions, voice-over): Meta only returns them as media files. Banned words inside the creatives themselves were <b>not</b> checked.</li>
+<li><b>Lead form content</b> (questions, intro text, privacy policy, thank-you screen) for forms <code>28557435707186395</code>, <code>1410229607105214</code>, <code>1095540456592676</code>, <code>1486088973695525</code>: the Meta token has only <code>ads_read</code>, without Page access, so forms can't be read. A legal review of the forms is recommended, since they are customer-facing.</li>
+<li><b>Lead quality</b>: needs CRM data (Meta only reports lead counts).</li>
+</ul>
+<p><small>Data pulled 17 Dec 2026 from the Meta Marketing API (read-only). “Last 7 days” = 10–16 Dec; “previous 7” = 3–9 Dec; “last 30 days” = 17 Nov – 16 Dec. Lead counts = Meta “lead” action. Nothing was changed in any ad account.</small></p>
+</body></html>

@@ -1,0 +1,12 @@
+node_modules/
+.next/
+data/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+secret.key
+backup-*/
+*.tsbuildinfo
+next-env.d.ts

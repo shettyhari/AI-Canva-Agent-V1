@@ -1,0 +1,313 @@
+{
+  "name": "AI Graphic Designer Agent (OpenAI + Telegram)",
+  "flow": [
+    {
+      "id": 1,
+      "module": "gateway:CustomWebHook",
+      "version": 1,
+      "parameters": {
+        "hook": null,
+        "maxResults": 1
+      },
+      "mapper": {},
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "util:SetVariables",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "variables": [
+          {
+            "name": "openai_api_key",
+            "value": "PASTE_YOUR_OPENAI_API_KEY"
+          },
+          {
+            "name": "chat_model",
+            "value": "gpt-5.5"
+          },
+          {
+            "name": "image_model",
+            "value": "gpt-image-1.5"
+          },
+          {
+            "name": "image_size",
+            "value": "1024x1024"
+          },
+          {
+            "name": "telegram_bot_token",
+            "value": "PASTE_YOUR_TELEGRAM_BOT_TOKEN"
+          },
+          {
+            "name": "telegram_chat_id",
+            "value": "PASTE_YOUR_CHAT_ID"
+          },
+          {
+            "name": "brand",
+            "value": "Brand: Acme Coffee. Colours: primary #1E3A8A, accent #F59E0B, text #111827. Font: modern bold sans-serif (Montserrat-like). Style: clean, premium, warm."
+          }
+        ],
+        "scope": "roundtrip"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {
+        "space": ""
+      },
+      "mapper": {
+        "object": "{{1.message}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {
+        "space": ""
+      },
+      "mapper": {
+        "object": "You are a senior graphic designer and copywriter for the brand described below. This agent is for Canva design work only. If the request asks about PSD or Photoshop files, or anything outside design work, reply with JSON only: {\"error\": \"Restricted: PSD and this request are not available. This agent is for Canva design only.\"}. Otherwise turn the request into ONE finished social media design. Reply with JSON only, with these keys: headline (max 6 words), subtext (max 12 words), cta (2-3 words), caption (social caption with 2-3 hashtags), image_prompt (a complete brief for an image AI: layout, the exact headline/subtext/button text to render in quotes, brand colours as hex, font style, photo subject, lighting, mood; ask for clean, correctly spelled text and generous margins). {{2.brand}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "serializeUrl": false,
+        "qs": [],
+        "parseResponse": true,
+        "authUser": "",
+        "authPass": "",
+        "timeout": "300",
+        "shareCookies": false,
+        "ca": "",
+        "rejectUnauthorized": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "gzip": true,
+        "useMtls": false,
+        "followAllRedirects": false,
+        "url": "https://api.openai.com/v1/chat/completions",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{2.openai_api_key}}"
+          }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"model\": \"{{2.chat_model}}\", \"response_format\": {\"type\": \"json_object\"}, \"messages\": [{\"role\": \"system\", \"content\": {{4.json}}}, {\"role\": \"user\", \"content\": {{3.json}}}]}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "json:ParseJSON",
+      "version": 1,
+      "parameters": {
+        "type": ""
+      },
+      "mapper": {
+        "json": "{{5.data.choices[1].message.content}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "module": "json:TransformToJSON",
+      "version": 1,
+      "parameters": {
+        "space": ""
+      },
+      "mapper": {
+        "object": "{{6.image_prompt}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1800,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 8,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "serializeUrl": false,
+        "qs": [],
+        "parseResponse": true,
+        "authUser": "",
+        "authPass": "",
+        "timeout": "300",
+        "shareCookies": false,
+        "ca": "",
+        "rejectUnauthorized": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "gzip": true,
+        "useMtls": false,
+        "followAllRedirects": false,
+        "url": "https://api.openai.com/v1/images/generations",
+        "method": "post",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {{2.openai_api_key}}"
+          }
+        ],
+        "bodyType": "raw",
+        "contentType": "application/json",
+        "data": "{\"model\": \"{{2.image_model}}\", \"prompt\": {{7.json}}, \"size\": \"{{2.image_size}}\", \"quality\": \"high\", \"n\": 1}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 2100,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 9,
+      "module": "http:ActionSendData",
+      "version": 3,
+      "parameters": {
+        "handleErrors": false,
+        "useNewZLibDeCompress": true
+      },
+      "mapper": {
+        "serializeUrl": false,
+        "qs": [],
+        "parseResponse": true,
+        "authUser": "",
+        "authPass": "",
+        "timeout": "300",
+        "shareCookies": false,
+        "ca": "",
+        "rejectUnauthorized": true,
+        "followRedirect": true,
+        "useQuerystring": false,
+        "gzip": true,
+        "useMtls": false,
+        "followAllRedirects": false,
+        "url": "https://api.telegram.org/bot{{2.telegram_bot_token}}/sendPhoto",
+        "method": "post",
+        "headers": [],
+        "bodyType": "multipart_form_data",
+        "formFields": [
+          {
+            "key": "chat_id",
+            "value": "{{2.telegram_chat_id}}",
+            "fieldType": "text"
+          },
+          {
+            "key": "caption",
+            "value": "{{substring(6.caption; 0; 1000)}}",
+            "fieldType": "text"
+          },
+          {
+            "key": "photo",
+            "data": "{{toBinary(8.data.data[1].b64_json; \"base64\")}}",
+            "fileName": "design.png",
+            "fieldType": "file"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 2400,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "module": "gateway:WebhookRespond",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "status": "200",
+        "body": "{\"sent_to_telegram\": {{9.data.ok}}, \"telegram_message_id\": {{ifempty(9.data.result.message_id; 0)}}}",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      },
+      "metadata": {
+        "designer": {
+          "x": 2700,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": true,
+    "version": 1,
+    "scenario": {
+      "roundtrips": 1,
+      "maxErrors": 3,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "sequential": false,
+      "slots": null,
+      "confidential": false,
+      "dataloss": false,
+      "dlq": false,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    },
+    "zone": "eu1.make.com"
+  }
+}
