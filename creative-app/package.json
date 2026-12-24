@@ -1,0 +1,12 @@
+{
+  "name": "ai-canva-agent-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI Canva Agent web app: dashboard, AI creative generation, layered editor, editable PPTX export and API key settings",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/app.test.mjs"
+  }
+}
