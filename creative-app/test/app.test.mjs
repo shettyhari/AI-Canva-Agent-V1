@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 // Tests for the creative web app. They never contact a real AI service: the provider calls
 // are answered by a fake fetch. The PowerPoint export uses the real python-pptx library.
 import { test, before, after } from "node:test";
@@ -8,6 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApp } from "../server.mjs";
 import { createSecrets } from "../lib/secrets.mjs";
+import { createStorage } from "../lib/store.mjs";
 import { execFileSync } from "node:child_process";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -49,7 +51,7 @@ const ADMIN_PW = 'admin-password-123';
 before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'acanva-test-'));
   calls = [];
-  server = createApp({ dataDir, projectRoot: path.resolve(APP, '..'), fetchImpl: fakeFetch(calls), log: () => {} });
+  server = createApp({ dataDir, projectRoot: path.resolve(APP, '..'), fetchImpl: fakeFetch(calls), log: () => {}, masterKeyB64: Buffer.alloc(32, 7).toString('base64') });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   base = `http://127.0.0.1:${server.address().port}`;
   // First run: the first account becomes the admin
@@ -65,13 +67,13 @@ const req = (method, url, body, cookie = adminCookie, extra = {}) =>
   fetch(base + url, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...extra }, body: body ? JSON.stringify(body) : undefined });
 
 test("API keys are encrypted at rest and never returned", async () => {
-  const secrets = createSecrets(dataDir);
-  secrets.setKey("anthropic", FAKE_KEY);
-  assert.equal(secrets.getKey("anthropic"), FAKE_KEY);
-  assert.equal(secrets.status("anthropic").saved, true);
-  assert.equal(secrets.status("anthropic").hint, "…3456");
+  const secrets = createSecrets(await createStorage({ dataDir }), { masterKeyB64: Buffer.alloc(32, 7).toString("base64") });
+  await secrets.setKey("anthropic", FAKE_KEY);
+  assert.equal(await secrets.getKey("anthropic"), FAKE_KEY);
+  assert.equal((await secrets.status("anthropic")).saved, true);
+  assert.equal((await secrets.status("anthropic")).hint, "…3456");
 
-  const onDisk = fs.readFileSync(path.join(dataDir, "keys.enc.json"), "utf8");
+  const onDisk = fs.readFileSync(path.join(dataDir, "docs", "secrets", "anthropic.json"), "utf8");
   assert.equal(onDisk.includes(FAKE_KEY), false, "key must not be stored in plain text");
 
   const r = await req("PUT", "/api/settings/key", { provider: "openai", key: "sk-test-OPENAI-zzzz9999" });
@@ -105,10 +107,10 @@ test("creative: copy and photo generated, layered document saved", async () => {
   const types = creative.layers.map((l) => l.id);
   assert.ok(types.includes("headline") && types.includes("cta") && types.includes("bg"));
   // the saved document must not hold any key
-  const raw = fs.readFileSync(path.join(dataDir, "creatives", creative.id, "creative.json"), "utf8");
+  const raw = fs.readFileSync(path.join(dataDir, "docs", "creatives", creative.id + ".json"), "utf8");
   assert.equal(raw.includes(FAKE_KEY), false);
   // the photo file exists
-  assert.ok(fs.existsSync(path.join(dataDir, "creatives", creative.id, "bg.png")));
+  assert.ok(fs.existsSync(path.join(dataDir, "files", "creatives", creative.id, "bg.png")));
   // the provider calls used the right auth headers
   const anth = calls.find((c) => c.url.includes("anthropic.com"));
   assert.equal(anth.headers["x-api-key"], FAKE_KEY);
@@ -149,7 +151,7 @@ test("PowerPoint export writes an editable slide with the copy as text", async (
   assert.equal(bytes.slice(0, 2).toString(), "PK", "a PPTX is a zip file");
   const xml = execFileSync("python", ["-c", `
 import zipfile,sys
-z=zipfile.ZipFile(sys.argv[1]); print(z.read('ppt/slides/slide1.xml').decode('utf8'))`, path.join(dataDir, "creatives", id, "creative.pptx")], { encoding: "utf8" });
+z=zipfile.ZipFile(sys.argv[1]); print(z.read('ppt/slides/slide1.xml').decode('utf8'))`, path.join(dataDir, "files", "creatives", id, "creative.pptx")], { encoding: "utf8" });
   assert.match(xml, /Edited headline/);
   assert.match(xml, /Order now/);
   assert.match(xml, /<p:pic>/, "the photo is a picture object");
@@ -329,4 +331,165 @@ test("a very small imported image still exports to PowerPoint", async () => {
   const { creative } = await r.json();
   const x = await req("POST", `/api/creatives/${creative.id}/export/pptx`, {});
   assert.equal(x.status, 200, await x.clone().text());
+});
+
+// A stand-in for Postgres: answers the handful of statements lib/store.mjs uses.
+function fakePool() {
+  const docs = new Map(); // "ns|k" -> value
+  const files = new Map(); // path -> { content_type, data }
+  return {
+    docs, files,
+    async query(sql, params = []) {
+      const s = sql.replace(/\s+/g, " ").trim();
+      if (/^create table/.test(s)) return { rows: [], rowCount: 0 };
+      if (/^insert into app_docs/.test(s)) { docs.set(`${params[0]}|${params[1]}`, JSON.parse(params[2])); return { rows: [], rowCount: 1 }; }
+      if (/^select v from app_docs/.test(s)) { const v = docs.get(`${params[0]}|${params[1]}`); return { rows: v === undefined ? [] : [{ v }], rowCount: v === undefined ? 0 : 1 }; }
+      if (/^select k, v from app_docs/.test(s)) {
+        const rows = [...docs.entries()].filter(([k]) => k.startsWith(params[0] + "|")).map(([k, v]) => ({ k: k.split("|")[1], v })).sort((a, b) => (a.k < b.k ? -1 : 1));
+        return { rows, rowCount: rows.length };
+      }
+      if (/^delete from app_docs/.test(s)) { docs.delete(`${params[0]}|${params[1]}`); return { rows: [], rowCount: 1 }; }
+      if (/^insert into app_files/.test(s)) { files.set(params[0], { content_type: params[1], data: Buffer.from(params[2]) }); return { rows: [], rowCount: 1 }; }
+      if (/^select data from app_files/.test(s)) { const f = files.get(params[0]); return { rows: f ? [{ data: f.data }] : [], rowCount: f ? 1 : 0 }; }
+      if (/^select 1 from app_files/.test(s)) return { rows: [], rowCount: files.has(params[0]) ? 1 : 0 };
+      if (/^delete from app_files/.test(s)) {
+        for (const p of [...files.keys()]) if (p === params[0] || p.startsWith(params[0] + "/")) files.delete(p);
+        return { rows: [], rowCount: 0 };
+      }
+      throw new Error("fake pool does not know: " + s);
+    },
+  };
+}
+
+test("hosted storage: two app instances share sign-in, creatives and files", async () => {
+  const pool = fakePool();
+  const { createStorage } = await import("../lib/store.mjs");
+  const storage = await createStorage({ pool });
+  assert.equal(storage.mode, "hosted");
+  const opts = { storage, fetchImpl: fakeFetch([]), masterKeyB64: Buffer.alloc(32, 9).toString("base64"), log: () => {} };
+  const a = createApp(opts);
+  const b = createApp(opts); // a second instance, like another serverless invocation
+  await new Promise((r) => a.listen(0, "127.0.0.1", r));
+  await new Promise((r) => b.listen(0, "127.0.0.1", r));
+  const urlA = `http://127.0.0.1:${a.address().port}`;
+  const urlB = `http://127.0.0.1:${b.address().port}`;
+  try {
+    const setup = await fetch(urlA + "/api/auth/setup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Hosted", email: "hosted@example.test", password: "hosted-pass-1234" }) });
+    assert.equal(setup.status, 201);
+    // sign in on instance A, then use the cookie on instance B
+    const login = await fetch(urlA + "/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "hosted@example.test", password: "hosted-pass-1234" }) });
+    const cookie = login.headers.get("set-cookie").split(";")[0];
+    const onB = await fetch(urlB + "/api/creatives", { headers: { cookie } });
+    assert.equal(onB.status, 200, "the session must work on another instance");
+    // a key saved through one instance is usable by the other
+    const k = await fetch(urlA + "/api/settings/key", { method: "PUT", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ provider: "openai", key: "sk-test-HOSTED-abcd1234" }) });
+    assert.equal(k.status, 200);
+    const st = await (await fetch(urlB + "/api/settings", { headers: { cookie } })).json();
+    assert.equal(st.keys.openai.hint, "…1234");
+    // an import stores the photo as a file in the database, not on disk
+    const png = makeAdImage(path.join(os.tmpdir(), "hosted-ad.png"));
+    const imp = await fetch(urlA + "/api/imports", { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ image: "data:image/png;base64," + png.toString("base64"), analyse: false }) });
+    assert.equal(imp.status, 201, await imp.clone().text());
+    const { creative } = await imp.json();
+    const photo = await fetch(urlB + `/files/creatives/${creative.id}/bg.png`, { headers: { cookie } });
+    assert.equal(photo.status, 200, "the photo is served by the other instance");
+    assert.equal(pool.files.has(`creatives/${creative.id}/bg.png`), true);
+    // the export file is also stored in the database
+    const exp = await fetch(urlB + `/api/creatives/${creative.id}/export/pptx`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: "{}" });
+    assert.equal(exp.status, 200, await exp.clone().text());
+    assert.equal(pool.files.has(`creatives/${creative.id}/creative.pptx`), true);
+  } finally {
+    a.close();
+    b.close();
+  }
+});
+
+test("hosted storage without MASTER_KEY refuses to save keys", async () => {
+  const pool = fakePool();
+  const { createStorage } = await import("../lib/store.mjs");
+  const { createSecrets } = await import("../lib/secrets.mjs");
+  const secrets = createSecrets(await createStorage({ pool }), {});
+  await assert.rejects(() => secrets.setKey("openai", "sk-test-NOMASTER-1234"), /MASTER_KEY is not set/);
+});
+
+// Runs the real Python service on a local port and points the app at it.
+import { spawn } from "node:child_process";
+import { createPyClient } from "../lib/pyclient.mjs";
+
+test("the Python service: refuses wrong tokens, and runs import and PPTX export", async () => {
+  const PORT = 8799;
+  const TOKEN = "test-token-" + crypto.randomBytes(8).toString("hex");
+  const svc = spawn("python", [path.join(APP, "service", "server.py")], {
+    env: { ...process.env, PY_SERVICE_TOKEN: TOKEN, PORT: String(PORT), HOST: "127.0.0.1" },
+  });
+  try {
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("service did not start")), 60000);
+      svc.stdout.on("data", (d) => { if (String(d).includes("acanva python service")) { clearTimeout(t); resolve(); } });
+      svc.stderr.on("data", () => {});
+      svc.on("exit", (code) => { clearTimeout(t); reject(new Error("service exited " + code)); });
+    });
+    const url = `http://127.0.0.1:${PORT}`;
+    const bad = await fetch(url + "/info", { method: "POST", headers: { authorization: "Bearer wrong" }, body: Buffer.from("x") });
+    assert.equal(bad.status, 401);
+    const health = await fetch(url + "/health");
+    assert.equal(health.status, 200);
+
+    const py = createPyClient({ url, token: TOKEN });
+    const png = makeAdImage(path.join(os.tmpdir(), "svc-ad.png"));
+    assert.deepEqual(await py.info(png), { width: 400, height: 500 });
+    const jpg = await py.vision(png);
+    assert.equal(jpg[0], 0xff, "vision returns a JPEG");
+    const cleaned = await py.clean(png, [{ x: 20, y: 40, w: 340, h: 110 }]);
+    assert.equal(cleaned.subarray(1, 4).toString(), "PNG", "clean returns a PNG");
+    const pptx = await py.pptx({ format: { w: 400, h: 500 }, layers: [
+      { id: "bg", type: "image", x: 0, y: 0, w: 400, h: 500 },
+      { id: "t", type: "text", x: 20, y: 20, w: 300, h: 60, text: "SERVICE TEXT", size: 40, color: "#000000", align: "left", valign: "top", font: "Arial" },
+    ] }, png);
+    assert.equal(pptx.subarray(0, 2).toString(), "PK", "pptx is a zip file");
+    const zipText = execFileSync("python", ["-c", `import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(z.read('ppt/slides/slide1.xml').decode('utf8'))`, await writeTmp(pptx)], { encoding: "utf8" });
+    assert.match(zipText, /SERVICE TEXT/);
+  } finally {
+    svc.kill();
+  }
+});
+
+async function writeTmp(bytes) {
+  const f = path.join(os.tmpdir(), "svc-" + crypto.randomBytes(4).toString("hex") + ".pptx");
+  fs.writeFileSync(f, bytes);
+  return f;
+}
+
+test("the app in service mode: import and PPTX export run through the Python service", async () => {
+  const PORT = 8798;
+  const TOKEN = "app-token-" + crypto.randomBytes(8).toString("hex");
+  const svc = spawn("python", [path.join(APP, "service", "server.py")], {
+    env: { ...process.env, PY_SERVICE_TOKEN: TOKEN, PORT: String(PORT), HOST: "127.0.0.1" },
+  });
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acanva-svcapp-"));
+  const app = createApp({ dataDir: dir, pyClient: createPyClient({ url: `http://127.0.0.1:${PORT}`, token: TOKEN }), fetchImpl: fakeFetch([]), log: () => {} });
+  try {
+    await new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error("service did not start")), 60000);
+      svc.stdout.on("data", (d) => { if (String(d).includes("acanva python service")) { clearTimeout(t); resolve(); } });
+      svc.stderr.on("data", () => {});
+    });
+    await new Promise((r) => app.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${app.address().port}`;
+    const setup = await fetch(base + "/api/auth/setup", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "Svc", email: "svc@example.test", password: "svc-pass-1234" }) });
+    assert.equal(setup.status, 201);
+    const cookie = setup.headers.get("set-cookie").split(";")[0];
+    const png = makeAdImage(path.join(os.tmpdir(), "svcapp-ad.png"));
+    const imp = await fetch(base + "/api/imports", { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify({ image: "data:image/png;base64," + png.toString("base64"), analyse: false }) });
+    assert.equal(imp.status, 201, await imp.clone().text());
+    const { creative } = await imp.json();
+    assert.equal(creative.format.w, 400);
+    const exp = await fetch(base + `/api/creatives/${creative.id}/export/pptx`, { method: "POST", headers: { "content-type": "application/json", cookie }, body: "{}" });
+    assert.equal(exp.status, 200, await exp.clone().text());
+    const file = await fetch(base + `/files/creatives/${creative.id}/creative.pptx`, { headers: { cookie } });
+    assert.equal((await file.arrayBuffer()).byteLength > 1000, true);
+  } finally {
+    app.close();
+    svc.kill();
+  }
 });

@@ -3,7 +3,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 export const FORMATS = {
@@ -23,7 +22,8 @@ export const DEFAULT_BRAND = {
 };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const EXPORTER = path.join(here, "..", "export_pptx.py");
+const NS = "creatives";
+const FILE_NAMES = ["bg.png", "creative.pptx"];
 
 export function defaultLayers(copy, W, H, brand) {
   const px = (v) => Math.round(v);
@@ -38,42 +38,39 @@ export function defaultLayers(copy, W, H, brand) {
   ];
 }
 
-export function createStore(dataDir) {
-  const root = path.join(dataDir, "creatives");
-  fs.mkdirSync(root, { recursive: true });
+const unknown = () => Object.assign(new Error("Unknown creative."), { status: 404 });
+const checkId = (id) => {
+  if (!/^[a-f0-9]{12}$/.test(id)) throw unknown();
+  return id;
+};
+const filePath = (id, name) => `creatives/${checkId(id)}/${name}`;
 
-  const unknown = () => Object.assign(new Error("Unknown creative."), { status: 404 });
-  const dirOf = (id) => {
-    if (!/^[a-f0-9]{12}$/.test(id)) throw unknown();
-    return path.join(root, id);
-  };
-  const read = (id) => {
-    const file = path.join(dirOf(id), "creative.json");
-    if (!fs.existsSync(file)) throw unknown();
-    return JSON.parse(fs.readFileSync(file, "utf8"));
-  };
-  const write = (doc) => {
-    doc.updatedAt = new Date().toISOString();
-    fs.writeFileSync(path.join(dirOf(doc.id), "creative.json"), JSON.stringify(doc, null, 2));
+export function createStore(storage, py) {
+  const read = async (id) => {
+    const doc = await storage.getDoc(NS, checkId(id));
+    if (!doc) throw unknown();
     return doc;
   };
+  const write = async (doc) => {
+    doc.updatedAt = new Date().toISOString();
+    await storage.setDoc(NS, doc.id, doc);
+    return doc;
+  };
+  const newId = () => crypto.randomBytes(6).toString("hex");
 
   return {
-    root,
-    list() {
-      return fs.readdirSync(root)
-        .filter((d) => fs.existsSync(path.join(root, d, "creative.json")))
-        .map((d) => read(d))
+    async list() {
+      const docs = (await storage.listDocs(NS)).map((x) => x.value);
+      return docs
         .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
         .map((d) => ({ id: d.id, title: d.title, format: d.format, createdAt: d.createdAt, updatedAt: d.updatedAt, hasBackground: !!d.hasBackground }));
     },
     get: read,
+
     // Creates the record and its layers from copy and a background image.
-    create({ brief, format, copy, brand, background }) {
-      const id = crypto.randomBytes(6).toString("hex");
-      const dir = dirOf(id);
-      fs.mkdirSync(dir, { recursive: true });
-      if (background) fs.writeFileSync(path.join(dir, "bg.png"), background);
+    async create({ brief, format, copy, brand, background }) {
+      const id = newId();
+      if (background) await storage.putFile(filePath(id, "bg.png"), background, "image/png");
       const f = FORMATS[format] || FORMATS.square;
       const now = new Date().toISOString();
       return write({
@@ -88,12 +85,11 @@ export function createStore(dataDir) {
         layers: defaultLayers(copy, f.w, f.h, brand),
       });
     },
+
     // Creates a record from an imported image: a cleaned photo plus text layers read from it.
-    createImported({ title, width, height, brand, layers, background, brief }) {
-      const id = crypto.randomBytes(6).toString("hex");
-      const dir = dirOf(id);
-      fs.mkdirSync(dir, { recursive: true });
-      fs.copyFileSync(background, path.join(dir, "bg.png"));
+    async createImported({ title, width, height, brand, layers, background, brief }) {
+      const id = newId();
+      await storage.putFile(filePath(id, "bg.png"), background, "image/png");
       const now = new Date().toISOString();
       return write({
         id,
@@ -107,47 +103,35 @@ export function createStore(dataDir) {
         layers: [{ id: "bg", type: "image", name: "Background photo (text removed)", x: 0, y: 0, w: width, h: height, src: "bg.png" }, ...layers.map(sanitiseLayer)],
       });
     },
-    save(id, patch) {
-      const doc = read(id);
+
+    async save(id, patch) {
+      const doc = await read(id);
       if (Array.isArray(patch.layers)) doc.layers = patch.layers.map(sanitiseLayer);
       if (typeof patch.title === "string") doc.title = patch.title.slice(0, 120);
       return write(doc);
     },
-    setBackground(id, png) {
-      const doc = read(id);
-      fs.writeFileSync(path.join(dirOf(id), "bg.png"), png);
+
+    async setBackground(id, png) {
+      const doc = await read(id);
+      await storage.putFile(filePath(id, "bg.png"), png, "image/png");
       doc.hasBackground = true;
       return write(doc);
     },
-    backgroundPath(id) {
-      const p = path.join(dirOf(id), "bg.png");
-      return fs.existsSync(p) ? p : null;
+
+    // A stored file of a creative, or null. Only the names in FILE_NAMES can be read.
+    async readFile(id, name) {
+      if (!FILE_NAMES.includes(name)) return null;
+      return storage.getFile(filePath(id, name));
     },
-    fileIn(id, name) {
-      const p = path.join(dirOf(id), name);
-      return fs.existsSync(p) ? p : null;
-    },
+
     // Writes an editable PowerPoint file (one slide, text and shapes as separate objects).
-    exportPptx(id) {
-      const doc = read(id);
-      const dir = dirOf(id);
-      const bg = path.join(dir, "bg.png");
-      const job = {
-        format: doc.format,
-        // A photo layer is only exported when a photo exists; otherwise the slide keeps the brand panel.
-        layers: doc.layers
-          .filter((L) => L.type !== "image" || fs.existsSync(bg))
-          .map((L) => (L.type === "image" ? { ...L, src: bg } : L)),
-      };
-      const jobFile = path.join(dir, "export.json");
-      fs.writeFileSync(jobFile, JSON.stringify(job));
-      const out = path.join(dir, "creative.pptx");
-      return new Promise((resolve, reject) => {
-        execFile("python", [EXPORTER, jobFile, out], { timeout: 120000 }, (err, _stdout, stderr) => {
-          if (err) return reject(new Error("PowerPoint export failed: " + (stderr || err.message).trim().slice(0, 400)));
-          resolve(out);
-        });
-      });
+    async exportPptx(id) {
+      const doc = await read(id);
+      const bg = await storage.getFile(filePath(id, 'bg.png'));
+      // A photo layer is only exported when a photo exists; otherwise the slide keeps the brand panel.
+      const job = { format: doc.format, layers: doc.layers };
+      const bytes = await py.pptx(job, bg);
+      await storage.putFile(filePath(id, 'creative.pptx'), bytes, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
     },
   };
 }

@@ -1,0 +1,10 @@
+data/
+node_modules/
+test/
+public/
+api/
+**/__pycache__/
+**/*.pyc
+.env
+.env.*
+master.key

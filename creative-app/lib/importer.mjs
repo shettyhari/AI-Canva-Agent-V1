@@ -4,23 +4,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { analyseText } from "./providers.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const TOOLS = path.join(here, "image_tools.py");
 const ROLES = new Set(["headline", "subtext", "cta", "brand", "offer", "disclaimer", "other"]);
 const ALIGN = new Set(["left", "center", "right"]);
-
-function py(args) {
-  return new Promise((resolve, reject) => {
-    execFile("python", [TOOLS, ...args], { timeout: 120000, maxBuffer: 1 << 20 }, (err, stdout, stderr) => {
-      if (err) return reject(new Error("Image step failed: " + (stderr || err.message).trim().slice(0, 300)));
-      try { resolve(JSON.parse(stdout.trim().split("\n").pop())); } catch (_) { resolve({}); }
-    });
-  });
-}
 
 const hex = (v) => (typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v.trim()) ? v.trim() : "#1D1A16");
 const unit = (v) => Math.max(0, Math.min(1, Number(v) || 0));
@@ -59,13 +48,9 @@ export function textLayers(texts, W, H, brand) {
 }
 
 // Imports one image. Returns the new creative document and a note for the user.
-export async function importImage({ dataDir, bytes, ext, analyse, provider, model, key, brand, fetchImpl, store }) {
-  const work = path.join(dataDir, "tmp", crypto.randomBytes(6).toString("hex"));
-  fs.mkdirSync(work, { recursive: true });
-  const src = path.join(work, `in.${ext}`);
-  fs.writeFileSync(src, bytes);
-  try {
-    const { width, height } = await py(["info", src]);
+export async function importImage({ bytes, analyse, provider, model, key, brand, fetchImpl, store, py }) {
+  {
+    const { width, height } = await py.info(bytes);
     if (!width || !height) throw new Error("That file is not an image this app can read.");
     if (width * height > 60e6) throw new Error("That image is too large to import.");
 
@@ -73,9 +58,7 @@ export async function importImage({ dataDir, bytes, ext, analyse, provider, mode
     let note = null;
     if (analyse && key) {
       try {
-        const vision = path.join(work, "vision.jpg");
-        await py(["vision", src, vision]);
-        const b64 = fs.readFileSync(vision).toString("base64");
+        const b64 = (await py.vision(bytes)).toString("base64");
         texts = await analyseText({ provider, model, key, imageB64: b64, fetchImpl });
       } catch (err) {
         note = `Could not read the text in this image (${err.message}). The picture was imported as one layer; add text with "+ Text".`;
@@ -85,20 +68,17 @@ export async function importImage({ dataDir, bytes, ext, analyse, provider, mode
       note = "No text key is saved for the text provider, so the picture was imported as one layer. Add a key in Settings and import again to rebuild the text.";
     }
 
-    const boxes = path.join(work, "boxes.json");
     const pxBoxes = texts.filter((t) => t.text && Number(t.w) > 0 && Number(t.h) > 0).map((t) => ({
       x: Math.max(0, unit(t.x) * width - 4),
       y: Math.max(0, unit(t.y) * height - 4),
       w: unit(t.w) * width + 8,
       h: unit(t.h) * height + 8,
     }));
-    fs.writeFileSync(boxes, JSON.stringify(pxBoxes));
-    const cleaned = path.join(work, "clean.png");
-    await py(["clean", src, boxes, cleaned]);
+    const cleaned = await py.clean(bytes, pxBoxes);
 
     const layers = textLayers(texts, width, height, brand);
     const headline = layers.find((l) => /^Headline/.test(l.name))?.text || layers[0]?.text || "Imported creative";
-    const doc = store.createImported({
+    const doc = await store.createImported({
       title: headline.split("\n")[0].slice(0, 120),
       width,
       height,
@@ -108,7 +88,5 @@ export async function importImage({ dataDir, bytes, ext, analyse, provider, mode
       brief: { topic: "Imported creative", format: "imported" },
     });
     return { creative: doc, imageNote: note };
-  } finally {
-    fs.rmSync(work, { recursive: true, force: true });
   }
 }

@@ -13,7 +13,8 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 from pptx.util import Emu, Pt
 
-PX = 9525  # EMU per pixel on this canvas
+PX_BASE = 9525  # EMU per pixel on this canvas
+PX = PX_BASE
 
 
 def E(v):
@@ -29,16 +30,15 @@ ALIGN = {"left": PP_ALIGN.LEFT, "center": PP_ALIGN.CENTER, "right": PP_ALIGN.RIG
 VALIGN = {"top": MSO_ANCHOR.TOP, "middle": MSO_ANCHOR.MIDDLE, "bottom": MSO_ANCHOR.BOTTOM}
 
 
-def main():
-    job = json.load(open(sys.argv[1], encoding="utf-8"))
-    out = sys.argv[2]
+def build(job, out):
+    """Writes the job (a dict) to a PPTX file at out and returns out."""
     W, H = job["format"]["w"], job["format"]["h"]
     global PX
     # PowerPoint slides must be between 1 and 56 inches on each side. Small pictures are scaled up
     # and very large ones scaled down, keeping every object in the same place relative to the slide.
     lo = 914400 / max(1, min(W, H))
     hi = 51206400 / max(W, H)
-    PX = min(hi, max(PX, lo))
+    PX = min(hi, max(PX_BASE, lo))  # always from the base, so one job never changes the next
 
     prs = Presentation()
     prs.slide_width = E(W)
@@ -86,7 +86,12 @@ def main():
                 f.color.rgb = rgb(L.get("color", "#000000"))
 
     prs.save(out)
-    print(out)
+    return out
+
+
+def main():
+    job = json.load(open(sys.argv[1], encoding="utf-8"))
+    print(build(job, sys.argv[2]))
 
 
 if __name__ == "__main__":
